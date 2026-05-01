@@ -1,0 +1,19 @@
+[Unit]
+Description=Edge AI Node — Phase 2 Vision Pipeline (YOLOv8 / Hailo-8)
+After=network-online.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/edge_ai_node
+EnvironmentFile=/opt/edge_ai_node/.env
+ExecStart=/home/pi/.local/bin/uv run python -m phase_2_vision_eyes.yolo_pipeline
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+KillSignal=SIGINT
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

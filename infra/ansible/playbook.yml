@@ -1,0 +1,103 @@
+---
+# Ansible playbook — alternative to pi5_bootstrap.sh.
+# Use this when you have multiple Pi 5 devices to provision identically.
+#
+# Run from your laptop:
+#   ansible-playbook -i inventory.ini infra/ansible/playbook.yml
+#
+# inventory.ini example:
+#   [edge_nodes]
+#   pi5-01 ansible_host=192.168.1.50 ansible_user=pi
+
+- name: Provision Edge AI Node on Raspberry Pi 5
+  hosts: edge_nodes
+  become: true
+  vars:
+    install_dir: /opt/edge_ai_node
+    repo_url: "git@github.com:satishjonnala/edge_ai_node.git"
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install system packages
+      apt:
+        name:
+          - build-essential
+          - cmake
+          - git
+          - curl
+          - python3
+          - python3-venv
+          - python3-dev
+          - libcamera-apps
+          - gstreamer1.0-tools
+          - alsa-utils
+        state: present
+
+    - name: Enable camera + PCIe in /boot/firmware/config.txt
+      lineinfile:
+        path: /boot/firmware/config.txt
+        line: "{{ item }}"
+        state: present
+      loop:
+        - "camera_auto_detect=1"
+        - "dtparam=pciex1"
+        - "dtparam=pciex1_gen=3"
+      notify: reboot pi
+
+    - name: Install uv
+      shell: |
+        curl -LsSf https://astral.sh/uv/install.sh | sh
+      args:
+        creates: "/home/{{ ansible_user }}/.local/bin/uv"
+      become_user: "{{ ansible_user }}"
+
+    - name: Install Ollama
+      shell: |
+        curl -fsSL https://ollama.com/install.sh | sh
+      args:
+        creates: /usr/local/bin/ollama
+
+    - name: Clone repo
+      git:
+        repo: "{{ repo_url }}"
+        dest: "{{ install_dir }}"
+        version: main
+      become_user: "{{ ansible_user }}"
+
+    - name: uv sync
+      command: /home/{{ ansible_user }}/.local/bin/uv sync --all-extras
+      args:
+        chdir: "{{ install_dir }}"
+      become_user: "{{ ansible_user }}"
+
+    - name: Install systemd units
+      copy:
+        src: "../../infra/systemd/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+      loop:
+        - edge-vision.service
+        - edge-agent.service
+      notify:
+        - daemon-reload
+
+    - name: Enable services
+      systemd:
+        name: "{{ item }}"
+        enabled: yes
+      loop:
+        - edge-vision.service
+        - edge-agent.service
+
+  handlers:
+    - name: daemon-reload
+      systemd:
+        daemon_reload: yes
+
+    - name: reboot pi
+      reboot:
+        msg: "Rebooting after /boot/firmware/config.txt change"
+        reboot_timeout: 300

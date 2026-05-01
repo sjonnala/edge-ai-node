@@ -1,0 +1,46 @@
+%% C4 Level 2 — Containers inside the Edge AI Node.
+%% Each "container" maps to a phase or shared module.
+graph TB
+    subgraph Edge_AI_Node["Edge AI Node (Pi 5)"]
+
+        Core[(core/<br/>events · bus · HAL · config<br/>Python package)]
+
+        P1[Phase 1: LLM Brain<br/>Ollama subprocess]
+        P2[Phase 2: Vision Eyes<br/>YOLOv8 on Hailo-8]
+        P3[Phase 3: Orchestrator<br/>LangGraph agent]
+        P4Q[Phase 4a: Personal Quant<br/>RAG + ChromaDB]
+        P4P[Phase 4b: PranaScan<br/>rPPG signal proc]
+
+        Cam[/Pi Camera 3/]
+        Jabra[/Jabra Speak 510/]
+        NPU[/Hailo-8 NPU/]
+        NVMe[(1 TB NVMe SSD<br/>OS + models + data)]
+
+        Cam --> P2
+        NPU --- P2
+        Jabra --- P3
+        Cam --> P4P
+
+        P2 -- VisionEvent --> Core
+        Core -- VisionEvent --> P3
+        Jabra -- audio --> P3
+        P3 -- AudioEvent --> Core
+        Core -- AudioEvent --> P3
+        P3 -- LLMRequest --> P1
+        P1 -- LLMResponse --> P3
+        P3 -- SpeakAction --> Jabra
+        P4Q -. retrieve .-> P1
+        P4P -. uses .-> Core
+
+        P1 -- model files --> NVMe
+        P4Q -- vector store --> NVMe
+    end
+
+    classDef phase fill:#fef7e0,stroke:#f9ab00
+    classDef shared fill:#e8f0fe,stroke:#1a73e8
+    classDef hw fill:#fce8e6,stroke:#c5221f
+    classDef store fill:#e6f4ea,stroke:#188038
+    class P1,P2,P3,P4Q,P4P phase
+    class Core shared
+    class Cam,Jabra,NPU hw
+    class NVMe store

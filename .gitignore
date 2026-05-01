@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environments
+.env
+.env.local
+.venv/
+venv/
+env/
+
+# uv
+.uv-cache/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+*.egg
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Models — large binary artifacts; pull from registry/Hailo Model Zoo
+*.hef
+*.onnx
+*.pt
+*.gguf
+phase_2_vision_eyes/models/compiled/
+phase_1_llm_brain/models/cache/
+
+# Datasets / captures
+data/
+captures/
+*.mp4
+*.avi
+*.wav
+!tests/fixtures/**/*.wav
+
+# Logs & runtime
+logs/
+*.log
+benchmarks/results/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# Pi-specific (when syncing back from device)
+deploy_keys/
+secrets/

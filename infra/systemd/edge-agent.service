@@ -1,0 +1,21 @@
+[Unit]
+Description=Edge AI Node — Phase 3 Orchestrator (LangGraph agent)
+After=network-online.target ollama.service edge-vision.service
+Wants=network-online.target ollama.service
+Requires=edge-vision.service
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/opt/edge_ai_node
+EnvironmentFile=/opt/edge_ai_node/.env
+ExecStart=/home/pi/.local/bin/uv run python -m phase_3_orchestration.main_orchestrator
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+KillSignal=SIGINT
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

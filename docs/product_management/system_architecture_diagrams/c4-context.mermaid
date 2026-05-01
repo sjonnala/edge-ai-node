@@ -1,0 +1,14 @@
+%% C4 Level 1 — System Context for the Edge AI Node
+%% Render with mermaid-cli or any markdown renderer that supports mermaid.
+graph TB
+    User[User<br/>speaks / observed by]
+    Internet[Internet<br/>optional, only for model pulls + market data]
+
+    Node[Edge AI Node<br/>Raspberry Pi 5 + Hailo-8<br/>Pi Camera + Jabra]
+
+    User -- voice --> Node
+    Node -- speech --> User
+    Node -. market data &<br/>model updates .-> Internet
+
+    classDef system fill:#1a73e8,stroke:#0b5cb5,color:#fff
+    class Node system
